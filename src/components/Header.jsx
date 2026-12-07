@@ -7,10 +7,18 @@ export default function Header() {
   const navigate = useNavigate()
   const { user, isAuthenticated, hasSubscription, isAdmin, logout } = useAuth()
   const [isSubscribing, setIsSubscribing] = useState(false)
-  const [subscriptionNotice, setSubscriptionNotice] = useState(null)
+  const [notice, setNotice] = useState(null)
 
   const handleLogout = async () => {
-    await logout()
+    const serverLogoutOk = await logout()
+    if (!serverLogoutOk) {
+      // Куки сессии могли остаться на сервере (например, сбой Keycloak, 502) —
+      // предупреждаем, что сессия на сервере ещё активна
+      setNotice({
+        type: 'error',
+        text: 'Серверный выход не выполнен — сессия на сервере ещё активна. Попробуйте выйти позже.',
+      })
+    }
     navigate('/login')
   }
 
@@ -18,9 +26,9 @@ export default function Header() {
     setIsSubscribing(true)
     try {
       const response = await subscribe()
-      setSubscriptionNotice({ type: 'success', text: response.message })
+      setNotice({ type: 'success', text: response.message })
     } catch (error) {
-      setSubscriptionNotice({
+      setNotice({
         type: 'error',
         text: error.message || 'Не удалось оформить подписку. Попробуйте позже.',
       })
@@ -86,20 +94,20 @@ export default function Header() {
           </div>
         )}
       </header>
-      {subscriptionNotice && (
-        <div className="subscription-modal__overlay" onClick={() => setSubscriptionNotice(null)}>
+      {notice && (
+        <div className="subscription-modal__overlay" onClick={() => setNotice(null)}>
           <div
-            className={`subscription-modal subscription-modal--${subscriptionNotice.type}`}
+            className={`subscription-modal subscription-modal--${notice.type}`}
             role="dialog"
             aria-modal="true"
-            aria-label="Оформление подписки"
+            aria-label="Уведомление"
             onClick={(event) => event.stopPropagation()}
           >
-            <p className="subscription-modal__text">{subscriptionNotice.text}</p>
+            <p className="subscription-modal__text">{notice.text}</p>
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => setSubscriptionNotice(null)}
+              onClick={() => setNotice(null)}
             >
               Понятно
             </button>

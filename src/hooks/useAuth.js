@@ -21,14 +21,18 @@ export function useAuth() {
 
   const logout = async () => {
     // Локальную сессию завершаем в любом случае,
-    // даже если серверный logout недоступен
+    // даже если серверный logout недоступен. Возвращаем, удалось ли
+    // завершить сессию на сервере: false — HttpOnly-cookies могли остаться.
+    let serverLogoutOk = true
     try {
       await logoutRequest()
     } catch {
-      // игнорируем ошибки сети/сервера при выходе
+      // игнорируем ошибки сети/сервера при выходе, но сообщаем вызывающему коду
+      serverLogoutOk = false
     } finally {
       clearSession()
     }
+    return serverLogoutOk
   }
 
   return {

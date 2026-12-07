@@ -113,4 +113,15 @@ describe('RagUploadPage', () => {
 
     expect(await screen.findByText('HTTP 500')).toBeInTheDocument()
   })
+
+  it('показывает сообщение сервера из тела ошибки вместо HTTP-статуса', async () => {
+    saveAuthSession(['user', 'admin'])
+    ingestDocument.mockRejectedValue(new Error('Не удалось обработать документ'))
+    renderPage()
+
+    await pickFile()
+    await userEvent.click(screen.getByRole('button', { name: 'Загрузить в базу данных' }))
+
+    expect(await screen.findByText('Не удалось обработать документ')).toBeInTheDocument()
+  })
 })

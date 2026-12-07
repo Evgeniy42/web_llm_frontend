@@ -4,11 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Header from '../../src/components/Header'
 import Footer from '../../src/components/Footer'
-import { saveSession, clearSession } from '../../src/services/session'
-import { subscribe } from '../../src/services/userService'
+import { saveSession, clearSession, getSessionSnapshot } from '../../src/services/session'
+import { subscribe, logout } from '../../src/services/userService'
 
 vi.mock('../../src/services/userService', () => ({
   subscribe: vi.fn(),
+  logout: vi.fn(),
 }))
 
 function saveAuthSession(roles = []) {
@@ -95,6 +96,17 @@ describe('Header (авторизованный пользователь)', () =>
     await userEvent.click(screen.getByRole('button', { name: 'Получить подписку' }))
 
     expect(await screen.findByText('HTTP 500')).toBeInTheDocument()
+  })
+
+  it('при сбое серверного logout чистит локальную сессию и предупреждает, что серверная активна', async () => {
+    saveAuthSession(['user'])
+    logout.mockRejectedValue(new Error('HTTP 502'))
+    renderHeader()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Выход' }))
+
+    expect(await screen.findByText(/Серверный выход не выполнен/)).toBeInTheDocument()
+    expect(getSessionSnapshot()).toBeNull()
   })
 })
 

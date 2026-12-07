@@ -88,6 +88,20 @@ describe('api', () => {
     expect(error.status).toBe(404)
   })
 
+  it('бросает ошибку с message из тела ответа, если detail нет (формат { success, message })', async () => {
+    fetch.mockReturnValue(
+      jsonResponse(
+        { success: false, message: 'Не удалось обработать документ' },
+        { ok: false, status: 502 },
+      ),
+    )
+
+    const error = await post('/rag/embed', {}).catch((e) => e)
+
+    expect(error.message).toBe('Не удалось обработать документ')
+    expect(error.status).toBe(502)
+  })
+
   it('бросает ошибку с HTTP-статусом, если тело не JSON', async () => {
     fetch.mockReturnValue(
       Promise.resolve({

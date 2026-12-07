@@ -23,7 +23,9 @@ async function request(path, options = {}) {
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
-    const error = new Error(body.detail || `HTTP ${response.status}`)
+    // Backend возвращает либо { detail } (стандартные HTTP-ошибки),
+    // либо { success: false, message } (ошибка обработки, например 502 от docling)
+    const error = new Error(body.detail || body.message || `HTTP ${response.status}`)
     error.status = response.status
     throw error
   }
