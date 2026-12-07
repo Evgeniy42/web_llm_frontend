@@ -124,4 +124,45 @@ describe('RagUploadPage', () => {
 
     expect(await screen.findByText('Не удалось обработать документ')).toBeInTheDocument()
   })
+
+  it('показывает выбор ролей с подсказкой об общем доступе по умолчанию', () => {
+    saveAuthSession(['user', 'admin'])
+    renderPage()
+
+    expect(screen.getByText('Доступные роли')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Администратор' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Бухгалтер' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Юрист' })).not.toBeChecked()
+    expect(screen.getByText(/документ будет доступен всем/)).toBeInTheDocument()
+  })
+
+  it('без выбранных ролей отправляет запрос без allowed_roles', async () => {
+    saveAuthSession(['user', 'admin'])
+    ingestDocument.mockResolvedValue({ success: true, message: 'Документ загружен в базу' })
+    renderPage()
+
+    await pickFile()
+    await userEvent.click(screen.getByRole('button', { name: 'Загрузить в базу данных' }))
+
+    expect(ingestDocument).toHaveBeenCalledTimes(1)
+    expect(ingestDocument.mock.calls[0][2]).toEqual([])
+    expect(await screen.findByText('Документ загружен в базу')).toBeInTheDocument()
+  })
+
+  it('отправляет выбранные роли и позволяет их снимать', async () => {
+    saveAuthSession(['user', 'admin'])
+    ingestDocument.mockResolvedValue({ success: true, message: 'Документ загружен в базу' })
+    renderPage()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Бухгалтер' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Юрист' }))
+    expect(screen.getByText(/только выбранным ролям/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Юрист' }))
+    await pickFile()
+    await userEvent.click(screen.getByRole('button', { name: 'Загрузить в базу данных' }))
+
+    expect(ingestDocument).toHaveBeenCalledTimes(1)
+    expect(ingestDocument.mock.calls[0][2]).toEqual(['accountant'])
+  })
 })

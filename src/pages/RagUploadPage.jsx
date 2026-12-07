@@ -4,6 +4,14 @@ import Footer from '../components/Footer'
 import { useAuth } from '../hooks/useAuth'
 import { ingestDocument } from '../services/ragService'
 
+// Роли, которым можно ограничить доступ к документу (план, п.3).
+// Пустой выбор — общий доступ для любой роли.
+const ROLE_OPTIONS = [
+  { value: 'admin', label: 'Администратор' },
+  { value: 'accountant', label: 'Бухгалтер' },
+  { value: 'lawyer', label: 'Юрист' },
+]
+
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} Б`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`
@@ -13,6 +21,7 @@ function formatSize(bytes) {
 export default function RagUploadPage() {
   const { isAuthenticated, isAdmin } = useAuth()
   const [file, setFile] = useState(null)
+  const [allowedRoles, setAllowedRoles] = useState([])
   const [isUploading, setIsUploading] = useState(false)
   const [result, setResult] = useState(null)
   const fileInputRef = useRef(null)
@@ -22,12 +31,18 @@ export default function RagUploadPage() {
     setResult(null)
   }
 
+  const toggleRole = (role) => {
+    setAllowedRoles((prev) =>
+      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role],
+    )
+  }
+
   const handleUpload = async () => {
     if (!file || isUploading) return
     setIsUploading(true)
     setResult(null)
     try {
-      const response = await ingestDocument(file)
+      const response = await ingestDocument(file, undefined, allowedRoles)
       setResult({ ok: response.success, response })
     } catch (error) {
       setResult({
@@ -101,6 +116,29 @@ export default function RagUploadPage() {
               )}
             </label>
           </div>
+
+          <fieldset className="rag-upload__roles">
+            <legend className="rag-upload__roles-legend">Доступные роли</legend>
+            <div className="rag-upload__roles-list">
+              {ROLE_OPTIONS.map(({ value, label }) => (
+                <label key={value} className="rag-upload__role-option">
+                  <input
+                    type="checkbox"
+                    className="rag-upload__role-checkbox"
+                    checked={allowedRoles.includes(value)}
+                    onChange={() => toggleRole(value)}
+                    disabled={isUploading}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+            <p className="rag-upload__roles-hint">
+              {allowedRoles.length === 0
+                ? 'Роли не выбраны — документ будет доступен всем (общий доступ).'
+                : 'Документ будет доступен только выбранным ролям.'}
+            </p>
+          </fieldset>
 
           <button
             type="button"
