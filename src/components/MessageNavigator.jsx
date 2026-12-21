@@ -12,7 +12,7 @@ export default function MessageNavigator({ messages, onNavigate }) {
             <li key={msg.id}>
               <button type="button" className="navigator__item" onClick={() => onNavigate(msg.id)}>
                 <span className="navigator__number">{index + 1}</span>
-                <span className="navigator__text">{msg.text}</span>
+                <span className="navigator__text">{msg.text || msg.files?.[0]?.filename || ''}</span>
               </button>
             </li>
           ))}

@@ -9,7 +9,7 @@ import { useChat } from '../hooks/useChat'
 
 export default function ChatPage() {
   const { isAuthenticated } = useAuth()
-  const { chats, activeChat, activeChatId, isLoading, sendMessage, createNewChat, selectChat } = useChat()
+  const { chats, activeChat, activeChatId, isLoading, isMessagesLoading, sendMessage, createNewChat, selectChat } = useChat()
   const [scrollToMessageId, setScrollToMessageId] = useState(null)
 
   const handleNavigate = (messageId) => {
@@ -43,7 +43,7 @@ export default function ChatPage() {
           onSelectChat={selectChat}
           onCreateChat={createNewChat}
         />
-        <Chat chat={activeChat} onSendMessage={sendMessage} scrollToMessageId={scrollToMessageId} isLoading={isLoading} />
+        <Chat chat={activeChat} onSendMessage={sendMessage} scrollToMessageId={scrollToMessageId} isLoading={isLoading} isMessagesLoading={isMessagesLoading} />
         <MessageNavigator messages={activeChat.messages} onNavigate={handleNavigate} />
       </div>
       <Footer />
